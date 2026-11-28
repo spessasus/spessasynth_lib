@@ -62,9 +62,6 @@
         "url": "https://github.com/spessasus/spessasynth_lib/issues",
         "email": "spesekspesek@gmail.com"
     },
-    "engines": {
-        "node": ">=24"
-    },
     "homepage": "https://github.com/spessasus/spessasynth_lib#readme",
     "devDependencies": {
         "@eslint/js": "^10.0.1",
@@ -97,6 +94,6 @@
         "esbuild@0.28.2": true
     },
     "dependencies": {
-        "spessasynth_core": "^4.4.12"
+        "spessasynth_core": "4.4.13"
     }
 }
