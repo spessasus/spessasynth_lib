@@ -53,20 +53,38 @@ export interface SequencerMessageData {
     getMIDI: null;
     // SkipToFirstNoteOn
     setSkipToFirstNote: boolean;
+    // AutoNextSong
+    setAutoNextSong: boolean;
 }
 
 export type SequencerReturnMessage =
-    | (Exclude<SequencerEventCallback, { type: "songListChange" }> & {
+    | (Exclude<
+          SequencerEventCallback,
+          { type: "songListChange" | "songEnded" }
+      > & {
           id: number;
       })
     | (Extract<SequencerEventCallback, { type: "songListChange" }> & {
           data: { shuffledSongIndexes: number[] };
           id: number;
       })
+    | {
+          type: "songEnded";
+          // How many play messages the core handled, a lower number than the sent ones means a newer play is on its way.
+          // Refused means the core ignored a play call
+          data: {
+              playCount: number;
+              noSong: boolean;
+              refused: boolean;
+              songIndex: number;
+          };
+          id: number;
+      }
     | { type: "getMIDI"; data: BasicMIDI; id: number }
     | { type: "getMIDIError"; data: Error; id: number }
     | { type: "midiError"; data: Error; id: number }
-    | { type: "sync"; data: number; id: number };
+    | { type: "sync"; data: number; id: number }
+    | { type: "paused"; data: number; id: number };
 
 /**
  * A MIDI file to play, either a {@link BasicMIDI} or an object with two properties (the two can be mixed in a song list):
@@ -130,7 +148,9 @@ export interface LibSequencerEvent extends Omit<
     };
 
     /**
-     * This event is triggered when a MIDI parsing error is encountered.
+     * This event is triggered when a MIDI parsing error is encountered,
+     * or when the embedded sound bank of a song is refused, also when the playlist reaches that song.
+     * In the second case the sequencer is paused shortly after this event.
      */
     midiError: Error;
 }

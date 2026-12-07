@@ -151,16 +151,7 @@ export class WorkletSynthesizerCore extends BasicSynthesizerCore {
             sq.loadNewSongList([BasicMIDI.copyFrom(config.midiSequence)]);
             sq.play();
         } catch (error) {
-            SpessaLog.warn(error);
-            this.post({
-                type: "sequencerReturn",
-                data: {
-                    type: "midiError",
-                    data: error as Error,
-                    id: 0
-                },
-                currentTime: this.synthesizer.currentTime
-            });
+            this.handleSequencerError(0, error as Error, false);
         }
         this.postReady("startOfflineRender", null);
     }

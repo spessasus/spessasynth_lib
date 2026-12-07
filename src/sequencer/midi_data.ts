@@ -1,4 +1,6 @@
-import { BasicMIDI, MIDITrack } from "spessasynth_core";
+import { BasicMIDI, MIDITrack, SpessaSynthCoreUtils } from "spessasynth_core";
+
+const { readBinaryString } = SpessaSynthCoreUtils;
 
 /**
  * A simplified version of the {@link MIDITrack}, accessible at all times from the {@link Sequencer}.
@@ -62,13 +64,16 @@ export class MIDIData extends BasicMIDI {
         }
         const bank = mid?.embeddedSoundBank;
         this.embeddedSoundBankSize = bank?.byteLength;
-        // A RIFS file is always SFe, a RIFF one has its form type at bytes 8 to 11
+        // Core reads a bank as SFe only when its form type is exactly "SFe4".
+        // It is at bytes 8 to 11, or 12 to 15 in a RIFS file (the size takes 8 bytes)
+        // A detached buffer has a byte length of 0, so it is not viewed
         let isSFe = false;
         if (bank && bank.byteLength >= 12) {
-            const bytes = new Uint8Array(bank, 0, 12);
-            const text = (from: number) =>
-                String.fromCharCode(...bytes.subarray(from, from + 4));
-            isSFe = text(0) === "RIFS" || text(8).toLowerCase() === "sfen";
+            const bytes = new Uint8Array(bank);
+            const formStart = readBinaryString(bytes, 4) === "RIFS" ? 12 : 8;
+            isSFe =
+                bytes.length >= formStart + 4 &&
+                readBinaryString(bytes, 4, formStart) === "SFe4";
         }
         this.embeddedSoundBankIsSFe = isSFe;
     }

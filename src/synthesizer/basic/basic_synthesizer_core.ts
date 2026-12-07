@@ -63,6 +63,13 @@ export abstract class BasicSynthesizerCore {
     protected readonly postInternal: PostMessageSynthCore;
 
     /**
+     * How many play messages each sequencer handled, by sequencer ID.
+     * Every `songEnded` message carries it, so the main thread can tell a late one from a current one.
+     * @internal
+     */
+    protected readonly playCounts = new Array<number>();
+
+    /**
      * For syncing voice counts, implemented separately in the `process()` method.
      * @internal
      */
@@ -151,7 +158,61 @@ export abstract class BasicSynthesizerCore {
      */
     protected startBlock() {
         this.messageQueueActive = true;
-        for (const seq of this.sequencers) seq.processTick();
+        for (let id = 0; id < this.sequencers.length; id++) {
+            // Loading the next song can throw, and an error here would stop the audio
+            try {
+                this.sequencers[id].processTick();
+            } catch (error) {
+                this.handleSequencerError(id, error as Error, true);
+            }
+        }
+    }
+
+    /**
+     * Logs a sequencer error and reports it to the main thread as a `midiError`.
+     * @param id The ID of the sequencer.
+     * @param error The error.
+     * @param stop If the sequencer should be paused, for an error while loading a song.
+     * The main thread may think it plays, for example after a play message sent right after the load,
+     * so it is always told that the song ended.
+     */
+    protected handleSequencerError(id: number, error: Error, stop: boolean) {
+        SpessaLog.warn(error);
+        const t = this.synthesizer.currentTime;
+        const seq = this.sequencers[id];
+        if (stop) seq.pause();
+        // The main thread sequencer only stops its clock and drops the song on this message.
+        // It comes first so that a midiError listener sees the state after the error
+        if (stop) this.postSongEnded(id);
+        this.post({
+            type: "sequencerReturn",
+            data: { type: "midiError", data: error, id },
+            currentTime: t
+        });
+    }
+
+    /**
+     * Tells the main thread that a sequencer is not playing anymore.
+     * Without a song (for example after a refused embedded bank) or after a refused play, the main thread only stops
+     * its clock and does not call the `songEnded` listeners, as they may play the next song.
+     * @param id The ID of the sequencer.
+     * @param refused If the core refused a play call.
+     */
+    protected postSongEnded(id: number, refused = false) {
+        this.post({
+            type: "sequencerReturn",
+            data: {
+                type: "songEnded",
+                data: {
+                    playCount: this.playCounts[id],
+                    noSong: this.sequencers[id].midiData === undefined,
+                    refused,
+                    songIndex: this.sequencers[id].songIndex
+                },
+                id
+            },
+            currentTime: this.synthesizer.currentTime
+        });
     }
 
     /**
@@ -213,6 +274,7 @@ export abstract class BasicSynthesizerCore {
         const sequencer = new SpessaSynthSequencer(this.synthesizer);
         const sequencerID = this.sequencers.length;
         this.sequencers.push(sequencer);
+        this.playCounts.push(0);
 
         // Prepare sequencer connections
         // Always sent, the main thread sequencer relies on these to track its state
@@ -234,6 +296,10 @@ export abstract class BasicSynthesizerCore {
                     },
                     currentTime: this.synthesizer.currentTime
                 });
+                return;
+            }
+            if (e.type === "songEnded") {
+                this.postSongEnded(sequencerID);
                 return;
             }
             this.post({
@@ -422,6 +488,8 @@ export abstract class BasicSynthesizerCore {
                 const seqMsg = m.data;
                 switch (seqMsg.type) {
                     case "loadNewSongList": {
+                        // A parsing error leaves the playing song untouched
+                        let parsed = false;
                         try {
                             const sList = seqMsg.data;
                             const songMap = sList.map((s) =>
@@ -433,18 +501,14 @@ export abstract class BasicSynthesizerCore {
                                           s.fileName
                                       )
                             );
+                            parsed = true;
                             seq.loadNewSongList(songMap);
                         } catch (error) {
-                            SpessaLog.warn(error);
-                            this.post({
-                                type: "sequencerReturn",
-                                data: {
-                                    type: "midiError",
-                                    data: error as Error,
-                                    id: m.data.id
-                                },
-                                currentTime: this.synthesizer.currentTime
-                            });
+                            this.handleSequencerError(
+                                m.data.id,
+                                error as Error,
+                                parsed
+                            );
                         }
                         break;
                     }
@@ -455,7 +519,12 @@ export abstract class BasicSynthesizerCore {
                     }
 
                     case "play": {
+                        this.playCounts[m.data.id]++;
                         seq.play();
+                        // Core ignores the call without a song (for example after a refused embedded bank)
+                        // Or when every song in the list has a duration of 0
+                        if (!seq.midiData || seq.paused)
+                            this.postSongEnded(m.data.id, true);
                         break;
                     }
 
@@ -479,6 +548,11 @@ export abstract class BasicSynthesizerCore {
                         break;
                     }
 
+                    case "setAutoNextSong": {
+                        seq.autoNextSong = seqMsg.data;
+                        break;
+                    }
+
                     case "changeSong": {
                         switch (seqMsg.data.changeType) {
                             case "shuffleOff": {
@@ -493,7 +567,15 @@ export abstract class BasicSynthesizerCore {
 
                             case "index": {
                                 if (seqMsg.data.data !== undefined) {
-                                    seq.songIndex = seqMsg.data.data;
+                                    try {
+                                        seq.songIndex = seqMsg.data.data;
+                                    } catch (error) {
+                                        this.handleSequencerError(
+                                            m.data.id,
+                                            error as Error,
+                                            true
+                                        );
+                                    }
                                 }
                                 break;
                             }

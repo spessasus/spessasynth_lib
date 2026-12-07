@@ -77,6 +77,11 @@ export class Sequencer {
     >();
     private isLoading = false;
     /**
+     * How many play messages were sent.
+     * A `songEnded` message with a lower count is late, as a newer play is on its way.
+     */
+    private playCount = 0;
+    /**
      * Indicates if the sequencer is paused.
      * Paused if a number, undefined if playing.
      */
@@ -162,6 +167,27 @@ export class Sequencer {
     public set loopCount(val) {
         this._loopCount = val;
         this.sendMessage("setLoopCount", val);
+    }
+
+    private _autoNextSong = true;
+
+    /**
+     * If the sequencer moves on to the next song in the list when a song ends.
+     * When off, every song ends like the only song in a list: the sequencer pauses at its end and calls `songEnded`.
+     *
+     * Defaults to true.
+     */
+    public get autoNextSong() {
+        return this._autoNextSong;
+    }
+
+    /**
+     * If the sequencer moves on to the next song in the list when a song ends.
+     * @param val The new value for this parameter.
+     */
+    public set autoNextSong(val: boolean) {
+        this._autoNextSong = val;
+        this.sendMessage("setAutoNextSong", val);
     }
 
     private _songIndex = 0;
@@ -484,6 +510,7 @@ export class Sequencer {
             this.pausedTime = undefined;
         }
         this.isFinished = false;
+        this.playCount++;
         this.sendMessage("play", null);
     }
 
@@ -529,6 +556,12 @@ export class Sequencer {
                 break;
             }
 
+            case "paused": {
+                // The core paused itself, for example to write a file. Data is the time
+                this.pausedTime ??= m.data;
+                break;
+            }
+
             case "timeChange": {
                 // Message data is absolute time
                 const time = m.data.newTime;
@@ -538,13 +571,28 @@ export class Sequencer {
             }
 
             case "songEnded": {
-                this.pausedTime = this.currentTime;
+                // Core has no song, also when a newer play is on its way
+                if (m.data.noSong) {
+                    this.midiData = undefined;
+                    // There is no song change for a song that failed to load, and the next song counts from here
+                    this._songIndex = m.data.songIndex;
+                }
+                if (m.data.playCount < this.playCount) break;
                 this.isFinished = true;
-                this.callEventInternal("songEnded", m.data);
+                // Without a song or after a refused play it is not an event, a listener may play the next one.
+                // The core refuses only a list where every song lasts 0 seconds, so the clock stops at 0
+                if (m.data.noSong || m.data.refused) {
+                    this.pausedTime = 0;
+                } else {
+                    this.pausedTime = this.currentTime;
+                    this.callEventInternal("songEnded", {});
+                }
                 break;
             }
 
             case "midiError": {
+                // No song change follows a failed load
+                this.isLoading = false;
                 this.callEventInternal("midiError", m.data);
                 break;
             }

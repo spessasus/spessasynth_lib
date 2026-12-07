@@ -157,7 +157,11 @@ export type WorkerDLSWriteOptions = Omit<
 export type WorkerSFeWriteOptions = Omit<SFeWriteOptions, "progressFunction"> &
     WorkerBankWriteOptions & {
         /**
-         * If the samples should be changed, same as in {@link WorkerSoundFont2WriteOptions}.
+         * If the samples should be changed. The values are:
+         * - `keep` - keep samples as-is. SFe files keep the container of each sample (WAV, Ogg Vorbis). Only WAV data in a format SFe doesn't list but core can play changes: A-law becomes 16-bit, and 32-bit integers and 64-bit floats become 32-bit floats.
+         * - `compress` - compress the samples with your compression function provided to the {@link WorkerSynthesizerCore} into Ogg Vorbis.
+         * - `decompress` - decode the compressed samples, which are then written as 32-bit floats.
+         * Samples that are not compressed and samples that can't be decoded are left as they are.
          * Defaults to `keep`.
          */
         compressionAction: "keep" | "compress" | "decompress";
@@ -180,9 +184,12 @@ export type WorkerSoundFont2WriteOptions = Omit<
     WorkerBankWriteOptions & {
         /**
          * If the samples should be changed. The values are:
-         * - `keep` - keep samples as-is.
-         * - `compress` - compress the samples with your compression function provided to the {@link WorkerSynthesizerCore} and change SF2 to SF3.
-         * - `decompress` - decompress the compressed samples and change SF3 to SF2.
+         * - `keep` - write SF3 if any sample is compressed, keeping those samples as they are. Otherwise write SF2.
+         * - `compress` - compress the samples with your compression function provided to the {@link WorkerSynthesizerCore} and write SF3.
+         * Compressed samples are kept as they are.
+         * - `decompress` - write SF2, decoding every sample. Samples that can't be decoded become silent.
+         *
+         * Uncompressed samples are always written as 16-bit.
          */
         compressionAction: "keep" | "compress" | "decompress";
 
@@ -194,7 +201,8 @@ export type WorkerSoundFont2WriteOptions = Omit<
 
 /**
  * A function which compresses samples into Ogg Vorbis for SF3 writing in the {@link WorkerSynthesizer}.
- * @param audioData The PCM audio data.
+ * The stream must have the same sample rate and length as the audio. A sample that fails to compress stays uncompressed.
+ * @param audioData The PCM audio data. It's a copy, so it may be transferred.
  * @param sampleRate The sample rate, in Hertz.
  * @param quality The quality of the encoding.
  * This parameter will have the value passed from {@link WorkerSynthesizer.writeSF2} so it can be ignored if that is not needed.

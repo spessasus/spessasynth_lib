@@ -1,4 +1,4 @@
-import { audioToWav, type WaveWriteOptions } from "spessasynth_core";
+import { AudioFiles, type WaveWriteOptions } from "spessasynth_core";
 
 /**
  * Options for writing a WAV file.
@@ -25,6 +25,8 @@ export interface LibWaveWriteOptions extends WaveWriteOptions {
  *
  * > **Important**
  * >
+ * > The audio is saved as 16-bit integers by default. Use the `format` option for 8-bit, 24-bit or 32-bit float.
+ * >
  * > The metadata uses the `INFO` chunk to write the information. It is encoded with `utf-8`.
  *
  * @param audioBuffer The buffer to write. Multiple channels are allowed.
@@ -46,7 +48,10 @@ export function audioBufferToWav(
             break;
         }
     }
-    return new Blob([audioToWav(channels, audioBuffer.sampleRate, options)], {
-        type: "audio/wav"
-    });
+    return new Blob(
+        [AudioFiles.writeWAV(channels, audioBuffer.sampleRate, options)],
+        {
+            type: "audio/wav"
+        }
+    );
 }

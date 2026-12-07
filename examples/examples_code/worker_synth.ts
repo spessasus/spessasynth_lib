@@ -86,7 +86,7 @@ document.querySelector("#save_sf2")!.addEventListener("click", async () => {
     // Add an anchor for downloading the file
     const a = document.createElement("a");
     a.href = fileURL;
-    a.download = `${outputBuffer.fileName}.sf2`;
+    a.download = outputBuffer.fileName;
     a.textContent = "Download SF2";
     document.querySelector(".example_content")!.append(a);
     a.click();
@@ -109,7 +109,7 @@ document.querySelector("#save_dls")!.addEventListener("click", async () => {
     // Add an anchor for downloading the file
     const a = document.createElement("a");
     a.href = fileURL;
-    a.download = `${outputBuffer.fileName}.dls`;
+    a.download = outputBuffer.fileName;
     a.textContent = "Download DLS";
     document.querySelector(".example_content")!.append(a);
     a.click();
@@ -172,7 +172,7 @@ document
         const slider = document.querySelector<HTMLInputElement>("#progress")!;
         setInterval(() => {
             // Slider ranges from 0 to 1000
-            slider.value = String((seq.currentTime / seq.duration) * 1000);
+            slider.value = String((seq.currentTime / seq.duration || 0) * 1000);
         }, 100);
 
         // On song change, show the name

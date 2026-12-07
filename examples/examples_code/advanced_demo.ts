@@ -48,7 +48,7 @@ document
         const slider = document.querySelector<HTMLInputElement>("#progress")!;
         setInterval(() => {
             // Slider ranges from 0 to 1000
-            slider.value = String((seq.currentTime / seq.duration) * 1000);
+            slider.value = String((seq.currentTime / seq.duration || 0) * 1000);
         }, 100);
 
         // On song change, show the name

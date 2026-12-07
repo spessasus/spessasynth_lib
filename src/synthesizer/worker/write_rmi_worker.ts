@@ -29,7 +29,19 @@ export async function writeRMIDIWorker(
 
         case "sfe": {
             // RMIDI holds a RIFF chunk, so never RF64
-            written = await writeSFeWorker.call(this, { ...opts, rf64: false });
+            try {
+                written = await writeSFeWorker.call(this, {
+                    ...opts,
+                    rf64: false
+                });
+            } catch (error) {
+                // The core message tells to enable RF64, which an RMIDI file can't use
+                if (!(error as Error).message.includes("4 GB")) throw error;
+                throw new Error(
+                    "The sound bank is over 4 GB, which an RMIDI file can't store. Write it as a separate SFe file with RF64 instead.",
+                    { cause: error }
+                );
+            }
             break;
         }
     }
