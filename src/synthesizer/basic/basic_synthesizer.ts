@@ -34,7 +34,8 @@ import { SynthEventHandler } from "./synth_event_handler";
 import type { AudioNodeCreators, SynthConfig } from "./types";
 
 const DEFAULT_SYNTH_METHOD_OPTIONS: SynthMethodOptions = {
-    time: 0
+    time: 0,
+    port: 0
 };
 
 type SynthesizerPostFunction = (
@@ -508,20 +509,20 @@ export abstract class BasicSynthesizer {
      * ```
      *
      * @param message  The MIDI message to process.
-     * @param channelOffset Adds to the channel number of the message. It defaults to 0.
-     * @param eventOptions Additional options for this command.
+     * @param eventOptions Additional options for this command: the time to schedule it at
+     * and the MIDI port it arrives on (0 is port A, channels 0-15, 1 is port B, channels 16-31 and so on).
+     * It behaves like live MIDI input: a missing port gets its channels,
+     * and an F5 port select (from any message) replaces the port of every later message.
      */
     public sendMessage(
         message: Iterable<number>,
-        channelOffset = 0,
-        eventOptions: SynthMethodOptions = DEFAULT_SYNTH_METHOD_OPTIONS
+        eventOptions: Partial<SynthMethodOptions> = {}
     ) {
         this.post({
             type: "midiMessage",
             channelNumber: ALL_CHANNELS_OR_DIFFERENT_ACTION,
             data: {
                 messageData: new Uint8Array(message),
-                channelOffset,
                 options: fillWithDefaults(
                     eventOptions,
                     DEFAULT_SYNTH_METHOD_OPTIONS
@@ -551,7 +552,7 @@ export abstract class BasicSynthesizer {
         channel: number,
         midiNote: number,
         velocity: number,
-        eventOptions: SynthMethodOptions = DEFAULT_SYNTH_METHOD_OPTIONS
+        eventOptions: Partial<Pick<SynthMethodOptions, "time">> = {}
     ) {
         this.sendChannelMessage(
             MIDIMessageTypes.noteOn,
@@ -576,7 +577,7 @@ export abstract class BasicSynthesizer {
     public noteOff(
         channel: number,
         midiNote: number,
-        eventOptions: SynthMethodOptions = DEFAULT_SYNTH_METHOD_OPTIONS
+        eventOptions: Partial<Pick<SynthMethodOptions, "time">> = {}
     ) {
         this.sendChannelMessage(
             MIDIMessageTypes.noteOff,
@@ -620,7 +621,7 @@ export abstract class BasicSynthesizer {
         channel: number,
         controller: MIDIController,
         value: number,
-        eventOptions: SynthMethodOptions = DEFAULT_SYNTH_METHOD_OPTIONS
+        eventOptions: Partial<Pick<SynthMethodOptions, "time">> = {}
     ) {
         if (controller > 127 || controller < 0) {
             throw new Error(`Invalid controller number: ${controller}`);
@@ -661,7 +662,7 @@ export abstract class BasicSynthesizer {
     public channelPressure(
         channel: number,
         pressure: number,
-        eventOptions = DEFAULT_SYNTH_METHOD_OPTIONS
+        eventOptions: Partial<Pick<SynthMethodOptions, "time">> = {}
     ) {
         this.sendChannelMessage(
             MIDIMessageTypes.channelPressure,
@@ -691,7 +692,7 @@ export abstract class BasicSynthesizer {
         channel: number,
         midiNote: number,
         pressure: number,
-        eventOptions: SynthMethodOptions = DEFAULT_SYNTH_METHOD_OPTIONS
+        eventOptions: Partial<Pick<SynthMethodOptions, "time">> = {}
     ) {
         this.sendChannelMessage(
             MIDIMessageTypes.polyPressure,
@@ -717,7 +718,7 @@ export abstract class BasicSynthesizer {
     public pitchWheel(
         channel: number,
         value: number,
-        eventOptions: SynthMethodOptions = DEFAULT_SYNTH_METHOD_OPTIONS
+        eventOptions: Partial<Pick<SynthMethodOptions, "time">> = {}
     ) {
         this.sendChannelMessage(
             MIDIMessageTypes.pitchWheel,
@@ -750,7 +751,7 @@ export abstract class BasicSynthesizer {
     public pitchWheelRange(
         channel: number,
         range: number,
-        eventOptions: SynthMethodOptions = DEFAULT_SYNTH_METHOD_OPTIONS
+        eventOptions: Partial<Pick<SynthMethodOptions, "time">> = {}
     ) {
         // Set range
         this.controllerChange(
@@ -815,7 +816,7 @@ export abstract class BasicSynthesizer {
     public programChange(
         channel: number,
         programNumber: number,
-        eventOptions: SynthMethodOptions = DEFAULT_SYNTH_METHOD_OPTIONS
+        eventOptions: Partial<Pick<SynthMethodOptions, "time">> = {}
     ) {
         this.sendChannelMessage(
             MIDIMessageTypes.programChange,
@@ -841,27 +842,24 @@ export abstract class BasicSynthesizer {
      *     0x41, 0x10, 0x42, 0x12, 0x40, 0x1a, 0x15, 0x01, 0x10, 0xf7
      * ]);
      *
-     * // Send the same message with a channel offset of 10 (turn channel 20 into a drum channel)
+     * // Send the same message to port B (turn channel 25 into a drum channel)
      * synth.systemExclusive(
      *     [0x41, 0x10, 0x42, 0x12, 0x40, 0x1a, 0x15, 0x01, 0x10, 0xf7],
-     *     10
+     *     { port: 1 }
      * );
      * ```
      *
      * @param messageData The message's data, excluding the F0 byte, but including the F7 at the end.
-     * @param channelOffset The channel offset for the message as they usually can only address the first 16 channels.
-     *   For example, to send a system exclusive on channel 16 (0-based),
-     *   send a system exclusive for channel 0 and specify the channel offset to be 16.
-     * @param eventOptions Additional options for this command.
+     * @param eventOptions Additional options for this command: the time to schedule it at
+     * and the MIDI port it arrives on (0 is port A). Part messages reach the parts of that port, like on the hardware.
+     * It is sent like {@link sendMessage}.
      */
     public systemExclusive(
         messageData: number[] | Iterable<number> | Uint8Array,
-        channelOffset = 0,
-        eventOptions: SynthMethodOptions = DEFAULT_SYNTH_METHOD_OPTIONS
+        eventOptions: Partial<SynthMethodOptions> = {}
     ) {
         this.sendMessage(
             [MIDIMessageTypes.systemExclusive, ...messageData],
-            channelOffset,
             eventOptions
         );
     }
@@ -1104,14 +1102,13 @@ export abstract class BasicSynthesizer {
         statusByte: number,
         channel: number,
         data: number[],
-        eventOptions: SynthMethodOptions
+        eventOptions: Partial<Pick<SynthMethodOptions, "time">>
     ) {
-        const ch = channel % 16;
-        this.sendMessage(
-            [statusByte | ch, ...data],
-            channel - ch,
-            eventOptions
-        );
+        // The channel decides the port, so a port in the options is ignored
+        this.sendMessage([statusByte | (channel % 16), ...data], {
+            ...eventOptions,
+            port: Math.floor(channel / 16)
+        });
     }
 
     /**

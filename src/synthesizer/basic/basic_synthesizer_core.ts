@@ -406,7 +406,6 @@ export abstract class BasicSynthesizerCore {
             case "midiMessage": {
                 this.synthesizer.processMessage(
                     m.data.messageData,
-                    m.data.channelOffset,
                     m.data.options
                 );
                 break;

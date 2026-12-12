@@ -68,13 +68,18 @@ export class Sequencer {
      */
     public midiData?: MIDIData;
     /**
-     * The MIDI ports to play to.
-     * Key is channel offset, value is the port.
+     * The MIDI outputs to play to.
+     * Key is the device port (0 is port A), value is the output.
      */
     private midiOutputs = new Map<
         number,
         { send: (data: number[]) => unknown }
     >();
+    /**
+     * The device port of the song's notes if they are all on one port, otherwise -1.
+     * This port goes to the first connected output when it has none of its own.
+     */
+    private singleNotePort = 0;
     private isLoading = false;
     /**
      * How many play messages were sent.
@@ -447,11 +452,13 @@ export class Sequencer {
      * > Remember to enable {@link Sequencer.externalMIDIPlayback}!
      *
      * @param output The output to connect.
-     * @param channelOffset The channel offset of this output for multi-port files. For example 0 means the first port, 16 means the second port and so on.
+     * @param port The device port this output plays: 0 is port A (channels 0-15), 1 is port B (channels 16-31) and so on.
+     * When a song plays its notes on one port only and that port has no output, the first connected output plays it.
+     * Otherwise, a port without an output is not sent anywhere.
      */
     public connectMIDIOutput(
         output: { send: (data: number[]) => unknown },
-        channelOffset = 0
+        port = 0
     ) {
         if (!output) {
             throw new Error(
@@ -462,7 +469,7 @@ export class Sequencer {
         // Only listen while outputs are connected, so the sequencer can be garbage collected
         if (this.midiOutputs.size === 0)
             window.addEventListener("beforeunload", this.resetOnUnload);
-        this.midiOutputs.set(channelOffset, output);
+        this.midiOutputs.set(port, output);
     }
 
     /**
@@ -526,9 +533,11 @@ export class Sequencer {
                 const midiEventData = midiEvent.message;
                 if (this.midiOutputs.size > 0 && midiEventData[0] >= 0x80) {
                     const output =
-                        this.midiOutputs.get(midiEvent.channelOffset) ??
-                        this.midiOutputs.values().next().value!;
-                    output.send(midiEventData);
+                        this.midiOutputs.get(midiEvent.port) ??
+                        (midiEvent.port === this.singleNotePort
+                            ? this.midiOutputs.values().next().value
+                            : undefined);
+                    output?.send(midiEventData);
                     return;
                 }
                 break;
@@ -541,6 +550,13 @@ export class Sequencer {
                     : this._songIndex;
                 const songChangeData = this.songListData[idx];
                 this.midiData = songChangeData;
+                const notePorts = new Set(
+                    [...songChangeData.usedChannels].map((c) => c >> 4)
+                );
+                this.singleNotePort =
+                    notePorts.size > 1
+                        ? -1
+                        : (notePorts.values().next().value ?? 0);
                 this.isLoading = false;
                 this.absoluteStartTime = 0;
                 this.callEventInternal("songChange", {

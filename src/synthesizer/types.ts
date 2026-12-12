@@ -267,7 +267,6 @@ interface BasicSynthesizerMessageData {
     // SHARED
     midiMessage: {
         messageData: Uint8Array;
-        channelOffset: number;
         options: SynthMethodOptions;
     };
     ccReset: null;

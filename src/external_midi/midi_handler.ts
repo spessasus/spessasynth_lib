@@ -67,7 +67,10 @@ export class LibMIDIInput extends LibMIDIPort {
      */
     public readonly port: MIDIInput;
 
-    private readonly connectedSynths = new Set<BasicSynthesizer>();
+    /**
+     * The connected synthesizers and the MIDI port each one receives this input on.
+     */
+    private readonly connectedSynths = new Map<BasicSynthesizer, number>();
 
     /**
      * @internal
@@ -77,8 +80,9 @@ export class LibMIDIInput extends LibMIDIPort {
         super(input);
         this.port = input;
         input.onmidimessage = (e) => {
-            for (const s of this.connectedSynths) {
-                if (e.data) s.sendMessage(e.data);
+            if (!e.data) return;
+            for (const [s, port] of this.connectedSynths) {
+                s.sendMessage(e.data, { port });
             }
         };
     }
@@ -86,10 +90,17 @@ export class LibMIDIInput extends LibMIDIPort {
     // noinspection JSUnusedGlobalSymbols
     /**
      * Connects the input to a given synth, listening for all incoming events.
+     * Connecting a synth again changes its port.
      * @param synth The synth to connect to.
+     * @param port The MIDI port the synth receives this input on: 0 is port A (channels 0-15),
+     * 1 is port B (channels 16-31) and so on, up to 127.
+     * An F5 port select from the device overrides it, like it does for every other input.
      */
-    public connect(synth: BasicSynthesizer) {
-        this.connectedSynths.add(synth);
+    public connect(synth: BasicSynthesizer, port = 0) {
+        if (!Number.isSafeInteger(port) || port < 0 || port > 127) {
+            throw new Error(`Invalid MIDI port: ${port}.`);
+        }
+        this.connectedSynths.set(synth, port);
     }
 
     // noinspection JSUnusedGlobalSymbols
@@ -126,11 +137,11 @@ export class LibMIDIOutput extends LibMIDIPort {
     /**
      * Connects a given sequencer to the output, playing back the MIDI file to it.
      * @param seq The sequencer to connect.
-     * @param channelOffset The channel offset of this output for multi-port files.
-     * For example 0 means the first port, 16 means the second port and so on.
+     * @param port The device port this output plays: 0 is port A, 1 is port B and so on.
+     * See {@link Sequencer.connectMIDIOutput}.
      */
-    public connect(seq: Sequencer, channelOffset = 0) {
-        seq.connectMIDIOutput(this.port, channelOffset);
+    public connect(seq: Sequencer, port = 0) {
+        seq.connectMIDIOutput(this.port, port);
     }
 
     // noinspection JSUnusedGlobalSymbols
