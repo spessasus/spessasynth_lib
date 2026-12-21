@@ -550,13 +550,9 @@ export class Sequencer {
                     : this._songIndex;
                 const songChangeData = this.songListData[idx];
                 this.midiData = songChangeData;
-                const notePorts = new Set(
-                    [...songChangeData.usedChannels].map((c) => c >> 4)
-                );
+                const notePorts = songChangeData.playedDevicePorts;
                 this.singleNotePort =
-                    notePorts.size > 1
-                        ? -1
-                        : (notePorts.values().next().value ?? 0);
+                    notePorts.length > 1 ? -1 : (notePorts[0] ?? 0);
                 this.isLoading = false;
                 this.absoluteStartTime = 0;
                 this.callEventInternal("songChange", {
