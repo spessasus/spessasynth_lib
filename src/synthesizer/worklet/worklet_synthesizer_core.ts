@@ -1,6 +1,7 @@
 // A worklet processor for the WorkletSynthesizer
 import {
     BasicMIDI,
+    ConsoleColors,
     SoundBankLoader,
     SpessaLog,
     type SynthesizerSnapshot
@@ -8,7 +9,6 @@ import {
 import { DEFAULT_SEQUENCER_OPTIONS } from "../../sequencer/default_sequencer_options";
 import type { SequencerOptions } from "../../sequencer/types";
 import { fillWithDefaults } from "../../utils/fill_with_defaults";
-import { ConsoleColors } from "../../utils/other";
 import { BasicSynthesizerCore } from "../basic/basic_synthesizer_core";
 import {
     TOTAL_OUTPUT_COUNT,

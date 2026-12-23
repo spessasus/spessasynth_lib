@@ -1,5 +1,4 @@
-import { SpessaLog } from "spessasynth_core";
-import { ConsoleColors } from "./utils/other";
+import { ConsoleColors, SpessaLog } from "spessasynth_core";
 import { WORKLET_PROCESSOR_NAME } from "./synthesizer/worklet/worklet_processor_name";
 import { WorkletSynthesizerCore } from "./synthesizer/worklet/worklet_synthesizer_core";
 import type { SynthCoreConfig } from "./synthesizer/basic/types";

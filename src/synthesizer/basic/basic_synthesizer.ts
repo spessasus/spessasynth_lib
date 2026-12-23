@@ -1,4 +1,5 @@
 import {
+    ConsoleColors,
     DEFAULT_GLOBAL_MIDI_PARAMETERS,
     DEFAULT_GLOBAL_SYSTEM_PARAMETERS,
     type GlobalMIDIParameter,
@@ -12,7 +13,6 @@ import {
 } from "spessasynth_core";
 import type { SequencerReturnMessage } from "../../sequencer/types";
 import { fillWithDefaults } from "../../utils/fill_with_defaults";
-import { ConsoleColors } from "../../utils/other";
 import { generateReverbImpulse } from "../reverb/reverb_generator";
 import type {
     BasicSynthesizerMessage,

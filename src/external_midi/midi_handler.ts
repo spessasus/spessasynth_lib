@@ -1,5 +1,4 @@
-import { SpessaLog } from "spessasynth_core";
-import { ConsoleColors } from "../utils/other";
+import { ConsoleColors, SpessaLog } from "spessasynth_core";
 import type { Sequencer } from "../sequencer/sequencer";
 import type { BasicSynthesizer } from "../synthesizer/basic/basic_synthesizer";
 

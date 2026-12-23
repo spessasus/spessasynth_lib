@@ -5,8 +5,7 @@ import {
     BasicMIDI,
     MIDIControllers,
     MIDIMessageTypes,
-    MIDIUtils,
-    SpessaSynthCoreUtils
+    MIDIUtils
 } from "spessasynth_core";
 import { MIDIData } from "./midi_data";
 import { DEFAULT_SEQUENCER_OPTIONS } from "./default_sequencer_options";
@@ -625,9 +624,7 @@ export class Sequencer {
                 const event = m.data.event;
                 switch (event.statusByte) {
                     case MIDIMessageTypes.setTempo: {
-                        this._currentTempo =
-                            60_000_000 /
-                            SpessaSynthCoreUtils.readBigEndian(event.data, 3);
+                        this._currentTempo = MIDIUtils.getTempo(event);
                         break;
                     }
 

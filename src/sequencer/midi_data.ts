@@ -1,6 +1,4 @@
-import { BasicMIDI, MIDITrack, SpessaSynthCoreUtils } from "spessasynth_core";
-
-const { readBinaryString } = SpessaSynthCoreUtils;
+import { BasicMIDI, MIDITrack } from "spessasynth_core";
 
 /**
  * A simplified version of the {@link MIDITrack}, accessible at all times from the {@link Sequencer}.
@@ -69,11 +67,12 @@ export class MIDIData extends BasicMIDI {
         // A detached buffer has a byte length of 0, so it is not viewed
         let isSFe = false;
         if (bank && bank.byteLength >= 12) {
-            const bytes = new Uint8Array(bank);
-            const formStart = readBinaryString(bytes, 4) === "RIFS" ? 12 : 8;
-            isSFe =
-                bytes.length >= formStart + 4 &&
-                readBinaryString(bytes, 4, formStart) === "SFe4";
+            // TextDecoder doesn't exist in the audio worklet
+            const readFourCC = (start: number) =>
+                String.fromCharCode(
+                    ...new Uint8Array(bank.slice(start, start + 4))
+                );
+            isSFe = readFourCC(readFourCC(0) === "RIFS" ? 12 : 8) === "SFe4";
         }
         this.embeddedSoundBankIsSFe = isSFe;
     }
