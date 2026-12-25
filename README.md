@@ -19,10 +19,10 @@ It allows you to:
 >
 > Looking for a bare JS version that works without WebAudioAPI? Try [spessasynth_core](https://github.com/spessasus/spessasynth_core)!
 
-### v4.4.0 The XG Update is here!
+### v4.5.0 is here!
 
-Featuring full Yamaha XG effects, tracker module playback via spessasynth_core,
-split audio rendering, and a cleaner, better documented API!
+Featuring MIDI ports for every input and output, a MIDI editor that can change a song
+at any point in time via spessasynth_core, and accurate seeking!
 
 ### [Project site (consider giving it a star!)](https://github.com/spessasus/spessasynth_lib)
 
@@ -54,7 +54,7 @@ split audio rendering, and a cleaner, better documented API!
 - **Export audio files** using [OfflineAudioContext](https://developer.mozilla.org/en-US/docs/Web/API/OfflineAudioContext)!
 - **Split audio rendering:** _Render each MIDI channel and the effects separately!_
 - **Convolver mode:** _Use a native `ConvolverNode` for reverb with impulse responses, like pre 4.2.0!_
-- **Multi-port MIDI output:** _Web MIDI output ports now support multi-port MIDI files!_
+- **Multi-port MIDI input and output:** _Web MIDI inputs can play on any port, and outputs support multi-port MIDI files!_
 - **AudioWorklet synthesizer:**
     - Runs in a **separate thread** for maximum performance!
     - Does not stop playing even when the main thread is frozen!
