@@ -1,6 +1,10 @@
 import type { WorkerSynthesizerCore } from "./worker_synthesizer_core";
 import type { WorkerRMIDIWriteOptions } from "../types";
-import { BasicMIDI, type BasicSoundBank } from "spessasynth_core";
+import {
+    BasicMIDI,
+    type BasicSoundBank,
+    snapshotToModification
+} from "spessasynth_core";
 import {
     writeDLSWorker,
     writeSF2Worker,
@@ -48,7 +52,8 @@ export async function writeRMIDIWorker(
     const { binary, bank } = written;
 
     const mid = BasicMIDI.copyFrom(midi);
-    if (opts.applySnapshot) mid.applySnapshot(this.synthesizer.getSnapshot());
+    if (opts.applySnapshot)
+        mid.modify([snapshotToModification(this.synthesizer.getSnapshot())]);
     return mid.writeRMIDI(binary, {
         soundBank: bank,
         ...opts
