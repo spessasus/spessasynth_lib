@@ -1,6 +1,7 @@
 import {
     BasicMIDI,
     MIDIChannel,
+    SongLoader,
     SoundBankLoader,
     SpessaLog,
     SpessaSynthProcessor,
@@ -495,7 +496,7 @@ export abstract class BasicSynthesizerCore {
                                 // Cloned objects don't have methods
                                 "duration" in s
                                     ? BasicMIDI.copyFrom(s)
-                                    : BasicMIDI.fromArrayBuffer(
+                                    : SongLoader.fromArrayBuffer(
                                           s.binary,
                                           s.fileName
                                       )
