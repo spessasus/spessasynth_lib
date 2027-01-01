@@ -272,6 +272,7 @@ interface BasicSynthesizerMessageData {
     ccReset: null;
     // Force: (0 false, 1 true) note: if channel is -1 then stop all channels
     stopAll: number;
+    clearEventQueue: null;
     addNewChannel: null;
     // Is drums?
     setDrums: boolean;

@@ -425,6 +425,11 @@ export abstract class BasicSynthesizerCore {
                 break;
             }
 
+            case "clearEventQueue": {
+                this.synthesizer.clearEventQueue();
+                break;
+            }
+
             case "addNewChannel": {
                 this.synthesizer.createMIDIChannel();
                 break;

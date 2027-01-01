@@ -599,6 +599,22 @@ export abstract class BasicSynthesizer {
         });
     }
 
+    // noinspection JSUnusedGlobalSymbols
+    /**
+     * Removes all messages that were scheduled with the `time` option and haven't been played yet.
+     *
+     * > **Tip**
+     * >
+     * > The note offs are removed too, so call {@link stopAll} as well to end the notes that are already playing.
+     */
+    public clearEventQueue() {
+        this.post({
+            channelNumber: ALL_CHANNELS_OR_DIFFERENT_ACTION,
+            type: "clearEventQueue",
+            data: null
+        });
+    }
+
     /**
      * Set a given MIDI controller to a given value.
      *
