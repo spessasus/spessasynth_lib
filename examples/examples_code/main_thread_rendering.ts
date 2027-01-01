@@ -1,5 +1,5 @@
 import {
-    BasicMIDI,
+    SongLoader,
     SoundBankLoader,
     SpessaSynthProcessor,
     SpessaSynthSequencer
@@ -146,7 +146,7 @@ document
                     return;
                 }
                 // Parse and play the file
-                const midi = BasicMIDI.fromArrayBuffer(
+                const midi = SongLoader.fromArrayBuffer(
                     await file.arrayBuffer()
                 );
                 seq.loadNewSongList([midi]);

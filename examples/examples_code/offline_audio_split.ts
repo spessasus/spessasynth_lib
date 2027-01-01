@@ -1,7 +1,7 @@
 // Import the modules
 import { audioBufferToWav, WorkletSynthesizer } from "../../src";
 import { EXAMPLE_WORKLET_PATH } from "../examples_common";
-import { BasicMIDI } from "spessasynth_core";
+import { type BasicMIDI, SongLoader } from "spessasynth_core";
 
 let sfFile: ArrayBuffer;
 let parsedMIDI: BasicMIDI;
@@ -20,7 +20,7 @@ document
         const buffer = await file.arrayBuffer();
 
         // Parse the MIDI to get its duration
-        parsedMIDI = BasicMIDI.fromArrayBuffer(buffer, file.name);
+        parsedMIDI = SongLoader.fromArrayBuffer(buffer, file.name);
     });
 
 document

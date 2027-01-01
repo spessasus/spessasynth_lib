@@ -686,7 +686,7 @@ export class Sequencer {
             }
 
             default: {
-                break;
+                m satisfies never;
             }
         }
     }

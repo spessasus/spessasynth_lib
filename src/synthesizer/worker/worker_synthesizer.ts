@@ -44,7 +44,7 @@ const DEFAULT_SF2_WRITE_OPTIONS: WorkerSoundFont2WriteOptions = {
 
 const DEFAULT_RMIDI_WRITE_OPTIONS: WorkerRMIDIWriteOptions = {
     applySnapshot: false,
-    bankOffset: 0,
+    bankOffset: undefined,
     correctBankOffset: true,
     metadata: {},
     format: "sf2",
